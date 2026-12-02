@@ -415,11 +415,12 @@ function DayGrid({
   );
 }
 
-// Un color de marca por peluquero (ciclo si hubiera más de dos), para
+// Un color de marca por peluquero (ciclo si hubiera más de tres), para
 // diferenciar sus citas a golpe de vista sin salirse de la paleta.
 const STYLIST_COLORS = [
   { block: "bg-ink hover:bg-walnut", dot: "bg-ink" },
   { block: "bg-walnut hover:bg-ink", dot: "bg-walnut" },
+  { block: "bg-pine hover:bg-ink", dot: "bg-pine" },
 ];
 
 interface LaidOutBooking {

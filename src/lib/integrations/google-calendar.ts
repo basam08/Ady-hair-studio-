@@ -1,4 +1,5 @@
 import "server-only";
+import { salon } from "@/config/salon";
 import { getGoogleAccessToken, hasGoogleServiceAccount } from "./google-auth";
 
 /**
@@ -26,6 +27,10 @@ const SCOPE = "https://www.googleapis.com/auth/calendar.events";
  * GOOGLE_CALENDAR_ID como calendario único de respaldo (modo antiguo).
  */
 export function calendarIdForStylist(stylistSlug: string | null): string | null {
+  // Peluqueros que solo viven en el sistema propio (googleCalendar: false):
+  // ni calendario propio ni el común de respaldo.
+  const def = salon.stylists.find((s) => s.slug === stylistSlug) as { googleCalendar?: boolean } | undefined;
+  if (def?.googleCalendar === false) return null;
   if (stylistSlug) {
     const perStylist = process.env[`GOOGLE_CALENDAR_ID_${stylistSlug.toUpperCase()}`]?.trim();
     if (perStylist) return perStylist;

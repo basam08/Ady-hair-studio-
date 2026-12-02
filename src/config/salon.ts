@@ -53,6 +53,12 @@ export interface StylistDef {
   slug: string;
   name: string;
   role: string;
+  /**
+   * Si es false, sus citas no se sincronizan con Google Calendar y no se
+   * consulta ningún calendario para sus huecos (tampoco el calendario común
+   * de respaldo). Por defecto es true.
+   */
+  googleCalendar?: boolean;
 }
 
 export interface GalleryItem {
@@ -104,6 +110,9 @@ export const salon = {
   stylists: [
     { slug: "ady", name: "Ady", role: "Peluquero" },
     { slug: "mila", name: "Mila", role: "Peluquero" },
+    // José solo atiende a mujeres (todos los servicios "Mujer", aún sin decidir
+    // cuáles hará) y solo existe en el sistema propio: no usa Google Calendar.
+    { slug: "jose", name: "José", role: "Peluquero", googleCalendar: false },
   ] satisfies StylistDef[],
 
   /**
@@ -677,12 +686,15 @@ const ADY_MUJER_SLUGS = ["tinte-raiz", "color-completo", "color-sin-amoniaco"];
  *  - Ady: todo "Hombre" + el tinte sencillo de mujer (no mechas/balayage/
  *    técnicas). No hace cortes ni peinados de mujer.
  *  - Mila: todo "Mujer" (corte, color, cuidado, mechas, extras).
- *  - "Niños" lo hacen los tres.
+ *  - José: solo atiende a mujeres. Todos los servicios "Mujer" mientras no se
+ *    decida cuáles hará; ninguno de hombre ni de niños.
+ *  - "Niños" lo hacen Ady y Mila.
  */
 export function canStylistPerform(
   stylistSlug: string,
   service: { slug: string; category: string },
 ): boolean {
+  if (stylistSlug === "jose") return service.category.startsWith("Mujer");
   if (service.category === "Niños") return true;
   if (stylistSlug === "ady") {
     return service.category === "Hombre" || ADY_MUJER_SLUGS.includes(service.slug);
