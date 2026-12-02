@@ -1,12 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
-import { withAdmin } from "@/lib/api";
+import { withOwner } from "@/lib/api";
 import { blackoutDateKeys } from "@/lib/product-orders";
 import { monthKey, monthStats, previousMonth, type StatsOrder } from "@/lib/product-order-stats";
 
 export const dynamic = "force-dynamic";
 
-export const GET = withAdmin(async (req: NextRequest) => {
+export const GET = withOwner(async (req: NextRequest) => {
   const now = new Date();
   // Los pendientes salen todos (ninguno puede perderse de vista); de los
   // cerrados, los 200 más recientes. Las estadísticas usan todos.

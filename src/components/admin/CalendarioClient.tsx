@@ -47,7 +47,7 @@ export function CalendarioClient({
   stylists,
 }: {
   services: { slug: string; name: string }[];
-  stylists: { slug: string; name: string }[];
+  stylists: { slug: string; name: string; colorIndex?: number }[];
 }) {
   const [mode, setMode] = useState<ViewMode>("day");
   const [anchor, setAnchor] = useState(() => {
@@ -193,16 +193,19 @@ export function CalendarioClient({
       </div>
 
       <div className="mt-6 flex flex-col gap-6 lg:flex-row lg:items-start">
-        <MiniMonthCalendar
-          monthAnchor={calMonth}
-          selected={anchor}
-          onSelectDate={(d) => {
-            setAnchor(d);
-            setMode("day");
-          }}
-          onMonthChange={setCalMonth}
-        />
-        <div className="min-w-0 flex-1 overflow-x-auto">
+        {/* En el móvil la agenda va primero y el calendario del mes debajo */}
+        <div className="order-2 lg:order-1">
+          <MiniMonthCalendar
+            monthAnchor={calMonth}
+            selected={anchor}
+            onSelectDate={(d) => {
+              setAnchor(d);
+              setMode("day");
+            }}
+            onMonthChange={setCalMonth}
+          />
+        </div>
+        <div className="order-1 min-w-0 flex-1 overflow-x-auto lg:order-2">
           {mode === "day" ? (
             <DayGrid
               date={anchor}
@@ -352,7 +355,7 @@ function DayGrid({
   onBookingClick,
 }: {
   date: Date;
-  stylists: { slug: string; name: string }[];
+  stylists: { slug: string; name: string; colorIndex?: number }[];
   bookings: Booking[];
   onSlotClick: (stylistSlug: string, date: Date, time: string) => void;
   onBookingClick: (b: Booking) => void;
@@ -399,7 +402,7 @@ function DayGrid({
         <StylistColumn
           key={st.slug}
           stylist={st}
-          colorIndex={i}
+          colorIndex={st.colorIndex ?? i}
           date={date}
           openMin={openMin}
           closeMin={closeMin}
@@ -564,7 +567,7 @@ function WeekAgenda({
   onBookingClick,
 }: {
   weekStart: Date;
-  stylists: { slug: string; name: string }[];
+  stylists: { slug: string; name: string; colorIndex?: number }[];
   bookings: Booking[];
   onAdd: (stylistSlug: string, date: Date, time: string) => void;
   onBookingClick: (b: Booking) => void;
@@ -593,10 +596,10 @@ function WeekAgenda({
               <>
                 <div className="mt-2 flex flex-col gap-1">
                   {dayBookings.map((b) => {
-                    const colorIndex = Math.max(
-                      0,
-                      stylists.findIndex((s) => s.slug === b.stylist?.slug),
-                    );
+                    const found = stylists.find((s) => s.slug === b.stylist?.slug);
+                    const colorIndex =
+                      found?.colorIndex ??
+                      Math.max(0, stylists.findIndex((s) => s.slug === b.stylist?.slug));
                     const color = STYLIST_COLORS[colorIndex % STYLIST_COLORS.length];
                     return (
                     <button

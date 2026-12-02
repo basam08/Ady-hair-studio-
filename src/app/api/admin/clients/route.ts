@@ -1,10 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
-import { withAdmin } from "@/lib/api";
+import { withOwner } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
 
-export const GET = withAdmin(async (req: NextRequest) => {
+export const GET = withOwner(async (req: NextRequest) => {
   const q = req.nextUrl.searchParams.get("q")?.trim();
 
   const clients = await prisma.client.findMany({

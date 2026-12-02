@@ -8,12 +8,13 @@ import { TimeListPicker } from "@/components/admin/TimeListPicker";
 export interface Booking {
   id: string;
   serviceName: string;
-  priceCents: number;
+  /** No llega a los peluqueros. */
+  priceCents?: number;
   durationMin: number;
   startsAt: string;
   status: string;
   clientNote: string | null;
-  client: { name: string; phone: string | null; email: string | null };
+  client: { name: string; phone: string | null; email?: string | null };
   service: { slug: string };
   stylist: { name: string; slug: string } | null;
 }
@@ -66,9 +67,12 @@ const STATUS_LABEL: Record<string, string> = {
 export function ReservasClient({
   services,
   stylists,
+  hideMoney = false,
 }: {
   services: { slug: string; name: string }[];
   stylists: { slug: string; name: string }[];
+  /** Peluqueros: sin precios ni exportaciones. */
+  hideMoney?: boolean;
 }) {
   const [range, setRange] = useState(() => rangeFor("week"));
   const [status, setStatus] = useState("ALL");
@@ -111,18 +115,22 @@ export function ReservasClient({
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <h1 className="font-display text-4xl">Reservas</h1>
         <div className="flex gap-3">
-          <a
-            href={`/api/admin/export?from=${range.from}&to=${range.to}`}
-            className="u-mono text-xs uppercase tracking-widest link-underline"
-          >
-            Exportar CSV
-          </a>
-          <a
-            href={`/api/admin/export-pdf?from=${range.from}&to=${range.to}`}
-            className="u-mono text-xs uppercase tracking-widest link-underline"
-          >
-            Exportar PDF
-          </a>
+          {!hideMoney && (
+            <>
+              <a
+                href={`/api/admin/export?from=${range.from}&to=${range.to}`}
+                className="u-mono text-xs uppercase tracking-widest link-underline"
+              >
+                Exportar CSV
+              </a>
+              <a
+                href={`/api/admin/export-pdf?from=${range.from}&to=${range.to}`}
+                className="u-mono text-xs uppercase tracking-widest link-underline"
+              >
+                Exportar PDF
+              </a>
+            </>
+          )}
           <button
             type="button"
             onClick={() => setShowNew((v) => !v)}
@@ -255,9 +263,11 @@ export function ReservasClient({
                       <td className="border-b border-line py-3 pr-3">
                         {b.serviceName}
                         <br />
-                        <span className="u-mono text-xs text-cocoa">
-                          {formatPriceCents(b.priceCents)}
-                        </span>
+                        {!hideMoney && b.priceCents != null && (
+                          <span className="u-mono text-xs text-cocoa">
+                            {formatPriceCents(b.priceCents)}
+                          </span>
+                        )}
                         {b.clientNote && (
                           <p className="mt-1 max-w-[16rem] text-xs italic text-cocoa">
                             “{b.clientNote}”

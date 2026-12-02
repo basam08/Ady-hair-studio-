@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { withAdmin } from "@/lib/api";
+import { withOwner } from "@/lib/api";
 import { prisma } from "@/lib/db";
 import { deleteCalendarEvent, calendarIdForStylist } from "@/lib/integrations/google-calendar";
 
@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 // Endpoint temporal: manda TODAS las reservas y clientes a la papelera
 // (soft-delete) para presentar la web limpia. Se purgan solos a los 30
 // días (ver /api/cron/purge-trash). Requiere confirmación explícita.
-export const POST = withAdmin(async (req: Request) => {
+export const POST = withOwner(async (req: Request) => {
   const body = (await req.json().catch(() => ({}))) as { confirm?: string };
   if (body.confirm !== "BORRAR TODO") {
     return NextResponse.json(

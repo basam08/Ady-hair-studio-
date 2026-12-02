@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
-import { withAdmin, jsonError } from "@/lib/api";
+import { withOwner, jsonError } from "@/lib/api";
 import { productOrderActionSchema } from "@/lib/validation";
 import {
   actionChanges,
@@ -11,7 +11,7 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export const PATCH = withAdmin(
+export const PATCH = withOwner(
   async (
     req: NextRequest,
     { params }: { params: Promise<{ id: string }> },

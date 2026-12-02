@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
 import { withAdmin, jsonError } from "@/lib/api";
+import { getSession } from "@/lib/auth";
 import { adminBookingCreateSchema } from "@/lib/validation";
 import { createBooking, BookingError } from "@/lib/bookings";
 import { isValidDateKey } from "@/lib/time";
@@ -16,7 +17,12 @@ export const GET = withAdmin(async (req: NextRequest) => {
   if (from && !isValidDateKey(from)) return jsonError("BAD_RANGE", "from no válido", 422);
   if (to && !isValidDateKey(to)) return jsonError("BAD_RANGE", "to no válido", 422);
 
+  // Un peluquero solo ve sus propias citas.
+  const session = (await getSession())!;
+  const staff = session.role === "STYLIST";
+
   const where: Record<string, unknown> = { deletedAt: null };
+  if (staff) where.stylist = { slug: session.stylistSlug };
   if (from || to) {
     where.startsAt = {
       ...(from ? { gte: new Date(`${from}T00:00:00.000Z`) } : {}),
@@ -29,13 +35,24 @@ export const GET = withAdmin(async (req: NextRequest) => {
     where,
     orderBy: { startsAt: "asc" },
     include: {
-      client: true,
+      // Al peluquero solo le hace falta saber quién viene y cómo llamarle.
+      client: staff ? { select: { id: true, name: true, phone: true } } : true,
       service: { select: { slug: true } },
       stylist: { select: { name: true, slug: true } },
     },
     take: 500,
   });
 
+  // Sin dinero para el peluquero: se quita el precio de cada cita.
+  if (staff) {
+    return NextResponse.json({
+      bookings: bookings.map((b) => {
+        const rest: Record<string, unknown> = { ...b };
+        delete rest.priceCents;
+        return rest;
+      }),
+    });
+  }
   return NextResponse.json({ bookings });
 });
 
@@ -53,6 +70,9 @@ export const POST = withAdmin(async (req: NextRequest) => {
       { status: 422 },
     );
   }
+  // Un peluquero solo puede crear citas para sí mismo, diga lo que diga la petición.
+  const session = (await getSession())!;
+  if (session.role === "STYLIST") parsed.data.stylistSlug = session.stylistSlug!;
 
   try {
     const booking = await createBooking(

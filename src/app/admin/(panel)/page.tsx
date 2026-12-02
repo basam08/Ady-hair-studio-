@@ -1,3 +1,4 @@
+import { requireOwnerPage } from "@/lib/page-guards";
 import Link from "next/link";
 import { getDashboardStats } from "@/lib/stats";
 import { formatPriceCents, salon } from "@/config/salon";
@@ -28,6 +29,7 @@ function Stat({
 }
 
 export default async function AdminDashboard() {
+  await requireOwnerPage();
   const [stats, stylistCount] = await Promise.all([
     getDashboardStats(),
     prisma.stylist.count({ where: { active: true } }),

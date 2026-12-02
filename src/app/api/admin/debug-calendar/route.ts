@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { withAdmin } from "@/lib/api";
+import { withOwner } from "@/lib/api";
 import { getGoogleAccessToken, hasGoogleServiceAccount } from "@/lib/integrations/google-auth";
 import { calendarIdForStylist } from "@/lib/integrations/google-calendar";
 
@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 // Endpoint temporal de diagnóstico: comprueba acceso real a un calendario
 // de Google (sin crear nada) y devuelve el motivo exacto si falla.
-export const GET = withAdmin(async (req: NextRequest) => {
+export const GET = withOwner(async (req: NextRequest) => {
   const stylistSlug = req.nextUrl.searchParams.get("stylist");
   const calendarId = calendarIdForStylist(stylistSlug);
 

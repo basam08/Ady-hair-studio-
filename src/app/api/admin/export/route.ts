@@ -1,6 +1,6 @@
 import { type NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
-import { withAdmin, jsonError } from "@/lib/api";
+import { withOwner, jsonError } from "@/lib/api";
 import { isValidDateKey, formatDateInZone, formatTimeInZone } from "@/lib/time";
 import { salon } from "@/config/salon";
 
@@ -11,7 +11,7 @@ function csvCell(value: string | number): string {
   return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
-export const GET = withAdmin(async (req: NextRequest) => {
+export const GET = withOwner(async (req: NextRequest) => {
   const from = req.nextUrl.searchParams.get("from");
   const to = req.nextUrl.searchParams.get("to");
   if (from && !isValidDateKey(from)) return jsonError("BAD_RANGE", "from no válido", 422);

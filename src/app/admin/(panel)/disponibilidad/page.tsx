@@ -1,9 +1,11 @@
+import { requireOwnerPage } from "@/lib/page-guards";
 import { hoursSummary, salon } from "@/config/salon";
 import { DisponibilidadClient } from "@/components/admin/DisponibilidadClient";
 
 export const dynamic = "force-dynamic";
 
-export default function DisponibilidadPage() {
+export default async function DisponibilidadPage() {
+  await requireOwnerPage();
   return (
     <div>
       <h1 className="font-display text-4xl">Disponibilidad</h1>

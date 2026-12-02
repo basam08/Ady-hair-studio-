@@ -14,8 +14,8 @@ export default async function AdminPanelLayout({
 
   return (
     <div className="min-h-screen bg-oat">
-      <AdminNav name={session.name || session.email} />
-      <main className="mx-auto max-w-6xl px-5 py-8">{children}</main>
+      <AdminNav name={session.name || session.email} role={session.role} />
+      <main className="mx-auto max-w-6xl px-3 py-6 sm:px-5 sm:py-8">{children}</main>
     </div>
   );
 }

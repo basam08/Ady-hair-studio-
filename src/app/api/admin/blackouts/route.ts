@@ -1,11 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
-import { withAdmin, jsonError } from "@/lib/api";
+import { withOwner, jsonError } from "@/lib/api";
 import { blackoutCreateSchema } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
-export const GET = withAdmin(async () => {
+export const GET = withOwner(async () => {
   const blackouts = await prisma.blackout.findMany({
     where: { endsAt: { gte: new Date() } },
     orderBy: { startsAt: "asc" },
@@ -13,7 +13,7 @@ export const GET = withAdmin(async () => {
   return NextResponse.json({ blackouts });
 });
 
-export const POST = withAdmin(async (req: NextRequest) => {
+export const POST = withOwner(async (req: NextRequest) => {
   let body: unknown;
   try {
     body = await req.json();
@@ -38,7 +38,7 @@ export const POST = withAdmin(async (req: NextRequest) => {
   return NextResponse.json({ ok: true, id: created.id }, { status: 201 });
 });
 
-export const DELETE = withAdmin(async (req: NextRequest) => {
+export const DELETE = withOwner(async (req: NextRequest) => {
   const id = req.nextUrl.searchParams.get("id");
   if (!id) return jsonError("BAD_REQUEST", "Falta id", 400);
   await prisma.blackout.deleteMany({ where: { id } });

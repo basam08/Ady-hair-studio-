@@ -1,8 +1,10 @@
+import { requireOwnerPage } from "@/lib/page-guards";
 import { ClientesClient } from "@/components/admin/ClientesClient";
 
 export const dynamic = "force-dynamic";
 
-export default function ClientesPage() {
+export default async function ClientesPage() {
+  await requireOwnerPage();
   return (
     <div>
       <h1 className="font-display text-4xl">Clientes</h1>

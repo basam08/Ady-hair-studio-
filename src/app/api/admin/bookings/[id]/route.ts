@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
 import { withAdmin, jsonError } from "@/lib/api";
+import { getSession, type AdminSession } from "@/lib/auth";
 import { bookingStatusSchema, adminBookingCreateSchema } from "@/lib/validation";
 import { deleteCalendarEvent, calendarIdForStylist } from "@/lib/integrations/google-calendar";
 import { notifyBookingCancelled } from "@/lib/notifications";
@@ -8,12 +9,23 @@ import { updateBookingByAdmin, BookingError } from "@/lib/bookings";
 
 export const dynamic = "force-dynamic";
 
+/** Un peluquero solo puede tocar sus propias citas; si no son suyas, es como si no existieran. */
+async function notYours(id: string, session: AdminSession): Promise<Response | null> {
+  if (session.role === "OWNER") return null;
+  const b = await prisma.booking.findUnique({ where: { id }, select: { stylist: { select: { slug: true } } } });
+  if (!b || b.stylist?.slug !== session.stylistSlug) return jsonError("NOT_FOUND", "Reserva no encontrada", 404);
+  return null;
+}
+
 export const PATCH = withAdmin(
   async (
     req: NextRequest,
     { params }: { params: Promise<{ id: string }> },
   ) => {
     const { id } = await params;
+    const session = (await getSession())!;
+    const blocked = await notYours(id, session);
+    if (blocked) return blocked;
     let body: unknown;
     try {
       body = await req.json();
@@ -55,6 +67,9 @@ export const PUT = withAdmin(
     { params }: { params: Promise<{ id: string }> },
   ) => {
     const { id } = await params;
+    const session = (await getSession())!;
+    const blocked = await notYours(id, session);
+    if (blocked) return blocked;
     let body: unknown;
     try {
       body = await req.json();
@@ -68,6 +83,8 @@ export const PUT = withAdmin(
         { status: 422 },
       );
     }
+    // No puede pasar la cita a otro peluquero.
+    if (session.role === "STYLIST") parsed.data.stylistSlug = session.stylistSlug!;
 
     try {
       const updated = await updateBookingByAdmin(id, {
@@ -99,6 +116,9 @@ export const DELETE = withAdmin(
     { params }: { params: Promise<{ id: string }> },
   ) => {
     const { id } = await params;
+    // Borrar para siempre es cosa de la dueña: los peluqueros cancelan o completan.
+    const session = (await getSession())!;
+    if (session.role !== "OWNER") return jsonError("FORBIDDEN", "No tienes permiso para esto", 403);
     const booking = await prisma.booking.findUnique({
       where: { id },
       include: { stylist: { select: { slug: true } } },

@@ -1,11 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
-import { withAdmin, jsonError } from "@/lib/api";
+import { withOwner, jsonError } from "@/lib/api";
 import { vipClientCreateSchema } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
-export const PUT = withAdmin(
+export const PUT = withOwner(
   async (
     req: NextRequest,
     { params }: { params: Promise<{ id: string }> },
@@ -46,7 +46,7 @@ export const PUT = withAdmin(
   },
 );
 
-export const DELETE = withAdmin(
+export const DELETE = withOwner(
   async (
     _req: NextRequest,
     { params }: { params: Promise<{ id: string }> },

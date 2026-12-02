@@ -22,6 +22,28 @@ model Admin {
   passwordHash String
   name         String
   createdAt    DateTime @default(now())
+  // OWNER = dueña del salón (todo el panel). STYLIST = peluquero: solo sus
+  // reservas, sin dinero ni datos de clientes. Las cuentas anteriores son OWNER.
+  role         String   @default("OWNER")
+  // Solo para STYLIST: el peluquero (slug de salon.stylists) al que pertenece la cuenta.
+  stylistSlug  String?
+  // false = dada de baja: pierde el acceso al momento, aunque tenga la sesión abierta.
+  active       Boolean  @default(true)
+}
+
+// Invitación de un solo uso para que un peluquero cree su contraseña. Solo se
+// guarda el hash del enlace: el enlace en sí se enseña una vez a quien invita.
+model AdminInvite {
+  id          String    @id @default(cuid())
+  tokenHash   String    @unique
+  email       String
+  name        String
+  stylistSlug String
+  expiresAt   DateTime
+  usedAt      DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([email])
 }
 
 // Ficha manual de clientes VIP (no viene de las reservas): el dueño

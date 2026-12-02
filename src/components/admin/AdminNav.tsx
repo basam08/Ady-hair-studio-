@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
-const LINKS = [
+const OWNER_LINKS = [
   { href: "/admin", label: "Panel" },
   { href: "/admin/reservas", label: "Reservas" },
   { href: "/admin/calendario", label: "Calendario" },
@@ -11,9 +11,17 @@ const LINKS = [
   { href: "/admin/disponibilidad", label: "Disponibilidad" },
   { href: "/admin/clientes", label: "Clientes" },
   { href: "/admin/vip", label: "VIP" },
+  { href: "/admin/equipo", label: "Equipo" },
 ];
 
-export function AdminNav({ name }: { name: string }) {
+// Un peluquero solo ve su agenda: calendario y lista de reservas.
+const STAFF_LINKS = [
+  { href: "/admin/calendario", label: "Calendario" },
+  { href: "/admin/reservas", label: "Reservas" },
+];
+
+export function AdminNav({ name, role }: { name: string; role: "OWNER" | "STYLIST" }) {
+  const LINKS = role === "STYLIST" ? STAFF_LINKS : OWNER_LINKS;
   const pathname = usePathname();
   const router = useRouter();
 

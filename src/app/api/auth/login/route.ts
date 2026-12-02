@@ -67,13 +67,28 @@ export async function POST(req: NextRequest) {
     admin?.passwordHash ?? fallbackHash,
   );
 
-  if (!admin || !valid) {
+  // Una cuenta dada de baja no entra aunque la contraseña sea correcta.
+  if (!admin || !valid || !admin.active) {
     return NextResponse.json(
       { error: { code: "INVALID_CREDENTIALS", message: "Email o contraseña incorrectos" } },
       { status: 401 },
     );
   }
 
-  await createSession({ sub: admin.id, email: admin.email, name: admin.name });
-  return NextResponse.json({ ok: true });
+  const role = admin.role === "STYLIST" ? "STYLIST" : "OWNER";
+  if (role === "STYLIST" && !admin.stylistSlug) {
+    return NextResponse.json(
+      { error: { code: "INVALID_CREDENTIALS", message: "Email o contraseña incorrectos" } },
+      { status: 401 },
+    );
+  }
+  await createSession({
+    sub: admin.id,
+    email: admin.email,
+    name: admin.name,
+    role,
+    stylistSlug: role === "STYLIST" ? admin.stylistSlug : null,
+  });
+  // Los peluqueros van directos a su agenda.
+  return NextResponse.json({ ok: true, next: role === "STYLIST" ? "/admin/calendario" : "/admin" });
 }

@@ -37,11 +37,20 @@ function withSecurityHeaders(res: NextResponse): NextResponse {
   return res;
 }
 
+// Lo único que ve un peluquero: su calendario, su lista de reservas y las citas
+// de la API (que además se filtran por peluquero en cada ruta).
+const STAFF_PAGES = ["/admin/calendario", "/admin/reservas"];
+const STAFF_API = ["/api/admin/bookings"];
+const startsWithPath = (pathname: string, base: string) =>
+  pathname === base || pathname.startsWith(base + "/");
+
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
   const isAdminArea =
-    pathname.startsWith("/admin") && pathname !== "/admin/login";
+    pathname.startsWith("/admin") &&
+    pathname !== "/admin/login" &&
+    !startsWithPath(pathname, "/admin/invitacion");
   const isAdminApi =
     pathname.startsWith("/api/admin");
 
@@ -61,6 +70,23 @@ export async function middleware(req: NextRequest) {
       url.pathname = "/admin/login";
       url.searchParams.set("next", pathname);
       return withSecurityHeaders(NextResponse.redirect(url));
+    }
+    // Primera barrera para los peluqueros; cada ruta y página vuelve a comprobarlo.
+    if (session.role === "STYLIST") {
+      if (isAdminApi && !STAFF_API.some((b) => startsWithPath(pathname, b))) {
+        return withSecurityHeaders(
+          NextResponse.json(
+            { error: { code: "FORBIDDEN", message: "No tienes permiso para esto" } },
+            { status: 403 },
+          ),
+        );
+      }
+      if (isAdminArea && !STAFF_PAGES.some((b) => startsWithPath(pathname, b))) {
+        const url = req.nextUrl.clone();
+        url.pathname = "/admin/calendario";
+        url.search = "";
+        return withSecurityHeaders(NextResponse.redirect(url));
+      }
     }
   }
 

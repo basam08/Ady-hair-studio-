@@ -1,11 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
-import { withAdmin, jsonError } from "@/lib/api";
+import { withOwner, jsonError } from "@/lib/api";
 import { vipClientCreateSchema } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
-export const GET = withAdmin(async (req: NextRequest) => {
+export const GET = withOwner(async (req: NextRequest) => {
   const q = req.nextUrl.searchParams.get("q")?.trim();
 
   const clients = await prisma.vipClient.findMany({
@@ -24,7 +24,7 @@ export const GET = withAdmin(async (req: NextRequest) => {
   return NextResponse.json({ clients });
 });
 
-export const POST = withAdmin(async (req: NextRequest) => {
+export const POST = withOwner(async (req: NextRequest) => {
   let body: unknown;
   try {
     body = await req.json();

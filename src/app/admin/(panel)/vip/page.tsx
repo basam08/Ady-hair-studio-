@@ -1,8 +1,10 @@
+import { requireOwnerPage } from "@/lib/page-guards";
 import { VipClientesClient } from "@/components/admin/VipClientesClient";
 
 export const dynamic = "force-dynamic";
 
-export default function VipPage() {
+export default async function VipPage() {
+  await requireOwnerPage();
   return (
     <div>
       <h1 className="font-display text-4xl">Clientes VIP</h1>
