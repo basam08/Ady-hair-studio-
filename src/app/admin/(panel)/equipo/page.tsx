@@ -5,7 +5,7 @@ import { EquipoClient } from "@/components/admin/EquipoClient";
 
 export const dynamic = "force-dynamic";
 
-// El peluquero de la dueña no necesita invitación: ya entra con la cuenta principal.
+// El peluquero del dueño no necesita invitación: ya entra con la cuenta principal.
 const OWNER_STYLIST_SLUG = "ady";
 
 export default async function EquipoPage() {

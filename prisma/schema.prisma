@@ -22,7 +22,7 @@ model Admin {
   passwordHash String
   name         String
   createdAt    DateTime @default(now())
-  // OWNER = dueña del salón (todo el panel). STYLIST = peluquero: solo sus
+  // OWNER = dueño del salón (todo el panel). STYLIST = peluquero: solo sus
   // reservas, sin dinero ni datos de clientes. Las cuentas anteriores son OWNER.
   role         String   @default("OWNER")
   // Solo para STYLIST: el peluquero (slug de salon.stylists) al que pertenece la cuenta.

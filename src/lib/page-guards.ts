@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { getSession, type AdminSession } from "@/lib/auth";
 
 /**
- * Para las páginas del panel que solo debe ver la dueña (dinero, clientes,
+ * Para las páginas del panel que solo debe ver el dueño (dinero, clientes,
  * pedidos, VIP, equipo…). Un peluquero vuelve a su calendario. Es una segunda
  * barrera: el middleware ya lo bloquea antes.
  */

@@ -173,7 +173,7 @@ export function EquipoClient({
                 <p className="font-medium">
                   {m.name}{" "}
                   <span className="u-mono text-xs text-cocoa">
-                    {m.role === "STYLIST" ? `· Peluquero (${stylistName(m.stylistSlug)})` : "· Dueña"}
+                    {m.role === "STYLIST" ? `· Peluquero (${stylistName(m.stylistSlug)})` : "· Dueño"}
                   </span>
                 </p>
                 <p className="u-mono text-xs text-cocoa">{m.email}</p>

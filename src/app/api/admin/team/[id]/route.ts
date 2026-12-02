@@ -22,7 +22,7 @@ export const PATCH = withOwner(
 
     const member = await prisma.admin.findUnique({ where: { id } });
     if (!member) return jsonError("NOT_FOUND", "Cuenta no encontrada", 404);
-    // La cuenta de la dueña no se puede dar de baja desde aquí.
+    // La cuenta del dueño no se puede dar de baja desde aquí.
     if (member.role !== "STYLIST") return jsonError("FORBIDDEN", "No se puede cambiar esta cuenta", 403);
 
     await prisma.admin.update({ where: { id }, data: { active: parsed.data.active } });

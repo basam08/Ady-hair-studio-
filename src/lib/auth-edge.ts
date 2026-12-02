@@ -6,7 +6,7 @@ import { jwtVerify } from "jose";
  */
 
 export const AUTH_COOKIE_NAME = "ady_admin";
-/** Dueña: 8 horas. */
+/** Dueño: 8 horas. */
 export const SESSION_MAX_AGE_SEC = 8 * 60 * 60;
 /** Peluqueros: se quedan dentro hasta que se les da de baja (máximo un año). */
 export const STAFF_SESSION_MAX_AGE_SEC = 365 * 24 * 60 * 60;
@@ -44,7 +44,7 @@ export async function verifySessionToken(
       algorithms: ["HS256"],
     });
     if (!payload.sub) return null;
-    // Las sesiones anteriores a los roles no llevan «role»: eran de la dueña.
+    // Las sesiones anteriores a los roles no llevan «role»: eran del dueño.
     const role: AdminRole = payload.role === "STYLIST" ? "STYLIST" : "OWNER";
     return {
       sub: payload.sub,

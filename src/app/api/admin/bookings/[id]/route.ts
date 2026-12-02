@@ -116,7 +116,7 @@ export const DELETE = withAdmin(
     { params }: { params: Promise<{ id: string }> },
   ) => {
     const { id } = await params;
-    // Borrar para siempre es cosa de la dueña: los peluqueros cancelan o completan.
+    // Borrar para siempre es cosa del dueño: los peluqueros cancelan o completan.
     const session = (await getSession())!;
     if (session.role !== "OWNER") return jsonError("FORBIDDEN", "No tienes permiso para esto", 403);
     const booking = await prisma.booking.findUnique({

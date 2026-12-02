@@ -3,7 +3,7 @@ import { getSession } from "@/lib/auth";
 
 /**
  * Envuelve un handler admin: exige sesión y captura errores comunes.
- * Con `ownerOnly`, además exige ser la dueña (los peluqueros reciben 403).
+ * Con `ownerOnly`, además exige ser el dueño (los peluqueros reciben 403).
  */
 export function withAdmin<T extends unknown[]>(
   handler: (...args: T) => Promise<Response>,
@@ -35,7 +35,7 @@ export function withAdmin<T extends unknown[]>(
   };
 }
 
-/** Rutas solo para la dueña: dinero, clientes, pedidos, VIP, estadísticas, equipo… */
+/** Rutas solo para el dueño: dinero, clientes, pedidos, VIP, estadísticas, equipo… */
 export function withOwner<T extends unknown[]>(handler: (...args: T) => Promise<Response>) {
   return withAdmin(handler, { ownerOnly: true });
 }

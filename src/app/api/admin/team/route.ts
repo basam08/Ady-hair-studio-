@@ -7,7 +7,7 @@ import { INVITE_TTL_MS, newInviteToken } from "@/lib/team";
 
 export const dynamic = "force-dynamic";
 
-/** Equipo: cuentas del panel e invitaciones pendientes. Solo la dueña. */
+/** Equipo: cuentas del panel e invitaciones pendientes. Solo el dueño. */
 export const GET = withOwner(async () => {
   const [members, invites] = await Promise.all([
     prisma.admin.findMany({
@@ -52,7 +52,7 @@ export const POST = withOwner(async (req: NextRequest) => {
 
   const existing = await prisma.admin.findUnique({ where: { email } });
   if (existing && existing.role !== "STYLIST") {
-    return jsonError("EMAIL_IN_USE", "Ese correo es de la dueña del salón", 409);
+    return jsonError("EMAIL_IN_USE", "Ese correo es del dueño del salón", 409);
   }
   if (existing && existing.stylistSlug !== stylistSlug) {
     return jsonError("EMAIL_IN_USE", "Esa cuenta ya existe y es de otro peluquero", 409);
