@@ -663,12 +663,14 @@ export function isWithinOpeningHours(
   endMin: number,
   // El panel admin puede saltarse las pausas entre bloques (p. ej. la
   // hora de comer) sin salirse de la franja del día; la web pública no.
-  opts: { allowBreaks?: boolean } = {},
+  // `special`: franjas de una apertura especial de ese día (si hay, mandan sobre el horario semanal y los festivos).
+  opts: { allowBreaks?: boolean; special?: OpeningBlock[] } = {},
 ): boolean {
-  if (salon.closedDates.includes(dateKeyStr)) return false;
+  const hasSpecial = (opts.special?.length ?? 0) > 0;
+  if (!hasSpecial && salon.closedDates.includes(dateKeyStr)) return false;
   const [year, month, day] = dateKeyStr.split("-").map(Number);
   const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay() as WeekDay;
-  const blocks = salon.hours[weekday] ?? [];
+  const blocks = hasSpecial ? (opts.special as OpeningBlock[]) : (salon.hours[weekday] ?? []);
   if (blocks.length === 0) return false;
   if (opts.allowBreaks) {
     const dayOpen = Math.min(...blocks.map((b) => parseHhMm(b.open)));

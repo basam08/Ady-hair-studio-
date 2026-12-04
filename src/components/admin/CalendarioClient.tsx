@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { salon, type WeekDay } from "@/config/salon";
+import { blocksForDate, type SpecialOpenings } from "@/lib/openings-shared";
 import { formatHhMm, formatTimeInZone, parseHhMm } from "@/lib/time";
 import {
   BookingForm,
@@ -45,9 +46,12 @@ function addDays(d: Date, n: number): Date {
 export function CalendarioClient({
   services,
   stylists,
+  specialOpenings = {},
 }: {
   services: { slug: string; name: string }[];
   stylists: { slug: string; name: string; colorIndex?: number }[];
+  /** Días que normalmente están cerrados pero el salón abre de forma puntual. */
+  specialOpenings?: SpecialOpenings;
 }) {
   const [mode, setMode] = useState<ViewMode>("day");
   const [anchor, setAnchor] = useState(() => {
@@ -211,6 +215,7 @@ export function CalendarioClient({
               date={anchor}
               stylists={stylists}
               bookings={bookings}
+              specialOpenings={specialOpenings}
               onSlotClick={openAddForm}
               onBookingClick={openEditForm}
             />
@@ -219,6 +224,7 @@ export function CalendarioClient({
               weekStart={weekStart}
               stylists={stylists}
               bookings={bookings}
+              specialOpenings={specialOpenings}
               onAdd={openAddForm}
               onBookingClick={openEditForm}
             />
@@ -351,9 +357,11 @@ function DayGrid({
   date,
   stylists,
   bookings,
+  specialOpenings,
   onSlotClick,
   onBookingClick,
 }: {
+  specialOpenings: SpecialOpenings;
   date: Date;
   stylists: { slug: string; name: string; colorIndex?: number }[];
   bookings: Booking[];
@@ -361,7 +369,7 @@ function DayGrid({
   onBookingClick: (b: Booking) => void;
 }) {
   const weekday = date.getDay() as WeekDay;
-  const blocks = salon.hours[weekday] ?? [];
+  const blocks = blocksForDate(dateKey(date), weekday, specialOpenings);
   const dayBookings = bookings.filter((b) => dateKey(new Date(b.startsAt)) === dateKey(date));
 
   if (blocks.length === 0) {
@@ -563,9 +571,11 @@ function WeekAgenda({
   weekStart,
   stylists,
   bookings,
+  specialOpenings,
   onAdd,
   onBookingClick,
 }: {
+  specialOpenings: SpecialOpenings;
   weekStart: Date;
   stylists: { slug: string; name: string; colorIndex?: number }[];
   bookings: Booking[];
@@ -582,7 +592,7 @@ function WeekAgenda({
           .filter((b) => dateKey(new Date(b.startsAt)) === key)
           .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
         const weekday = day.getDay() as WeekDay;
-        const closed = (salon.hours[weekday] ?? []).length === 0;
+        const closed = blocksForDate(key, weekday, specialOpenings).length === 0;
 
         return (
           <div key={key} className="min-h-[9rem] bg-oat p-2">

@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { salon, type WeekDay } from "@/config/salon";
+import { type WeekDay } from "@/config/salon";
+import { isOpenOnDate, type SpecialOpenings } from "@/lib/openings-shared";
+import { salon } from "@/config/salon";
 
 interface Props {
   token: string;
@@ -12,6 +14,8 @@ interface Props {
   startsAt: string;
   status: string;
   clientName: string;
+  /** Días que normalmente están cerrados pero el salón abre de forma puntual. */
+  specialOpenings?: SpecialOpenings;
 }
 
 function dateKey(d: Date): string {
@@ -28,6 +32,7 @@ export function ManageBooking({
   startsAt,
   status: initialStatus,
   clientName,
+  specialOpenings = {},
 }: Props) {
   const [status, setStatus] = useState(initialStatus);
   const [mode, setMode] = useState<"idle" | "reschedule">("idle");
@@ -48,8 +53,7 @@ export function ManageBooking({
       const day = new Date(d.getTime() + i * 86_400_000);
       const key = dateKey(day);
       const weekday = day.getDay() as WeekDay;
-      if (salon.closedDates.includes(key)) continue;
-      if ((salon.hours[weekday]?.length ?? 0) === 0) continue;
+      if (!isOpenOnDate(key, weekday, specialOpenings)) continue;
       out.push(key);
     }
     return out;

@@ -8,6 +8,7 @@ import {
   isWithinOpeningHours,
 } from "@/config/salon";
 import { prisma } from "@/lib/db";
+import { specialBlocksForDate } from "@/lib/openings";
 import {
   isStylistSlotFree,
   isPooledSlotFree,
@@ -180,7 +181,7 @@ export async function createBooking(
       input.date,
       hour * 60 + minute,
       hour * 60 + minute + totalDurationMin,
-      { allowBreaks: opts.source === "admin" },
+      { allowBreaks: opts.source === "admin", special: await specialBlocksForDate(input.date) },
     )
   ) {
     throw new BookingError("OUT_OF_HOURS", "Esa hora está fuera del horario de apertura");
@@ -355,7 +356,7 @@ async function saveBookingChanges(
       date,
       hour * 60 + minute,
       hour * 60 + minute + draft.durationMin,
-      { allowBreaks: opts.allowBreaks },
+      { allowBreaks: opts.allowBreaks, special: await specialBlocksForDate(date) },
     )
   ) {
     throw new BookingError("OUT_OF_HOURS", "Esa hora está fuera del horario de apertura");

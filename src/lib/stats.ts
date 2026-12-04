@@ -1,13 +1,13 @@
 import "server-only";
 import { prisma } from "@/lib/db";
-import { salon, type WeekDay } from "@/config/salon";
+import { salon } from "@/config/salon";
+import { loadSpecialOpenings } from "@/lib/openings";
+import { blocksForDate, weekdayOfKey, type SpecialOpenings } from "@/lib/openings-shared";
 import { parseHhMm, toLocalParts } from "@/lib/time";
 
-function openMinutesForDate(dateKey: string): number {
-  if (salon.closedDates.includes(dateKey)) return 0;
-  const [y, m, d] = dateKey.split("-").map(Number);
-  const weekday = new Date(Date.UTC(y, m - 1, d)).getUTCDay() as WeekDay;
-  const blocks = salon.hours[weekday] ?? [];
+function openMinutesForDate(dateKey: string, special: SpecialOpenings): number {
+  // Horario semanal y festivos, salvo que ese día tenga una apertura especial.
+  const blocks = blocksForDate(dateKey, weekdayOfKey(dateKey), special);
   return blocks.reduce(
     (sum, b) => sum + (parseHhMm(b.close) - parseHhMm(b.open)),
     0,
@@ -83,7 +83,8 @@ export async function getDashboardStats(): Promise<DashboardStats> {
   }
   const capacity = Math.max(1, activeStylists);
   let openMin = 0;
-  for (const key of dayKeys) openMin += openMinutesForDate(key) * capacity;
+  const special = await loadSpecialOpenings(now);
+  for (const key of dayKeys) openMin += openMinutesForDate(key, special) * capacity;
   const bookedMin = next7Bookings.reduce((s, b) => s + b.durationMin, 0);
 
   return {

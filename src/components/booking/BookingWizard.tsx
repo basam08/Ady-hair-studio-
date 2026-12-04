@@ -9,6 +9,7 @@ import {
   canStylistPerform,
   type WeekDay,
 } from "@/config/salon";
+import { isOpenOnDate, type SpecialOpenings } from "@/lib/openings-shared";
 
 interface ServiceItem {
   slug: string;
@@ -116,12 +117,10 @@ function dateKey(d: Date): string {
   ).padStart(2, "0")}`;
 }
 
-function isSelectableDay(d: Date, today: Date, maxDate: Date): boolean {
+function isSelectableDay(d: Date, today: Date, maxDate: Date, special: SpecialOpenings): boolean {
   if (d < today || d > maxDate) return false;
-  const key = dateKey(d);
-  if (salon.closedDates.includes(key)) return false;
-  const weekday = d.getDay() as WeekDay;
-  return (salon.hours[weekday]?.length ?? 0) > 0;
+  // Horario semanal y festivos, salvo que ese día tenga una apertura especial.
+  return isOpenOnDate(dateKey(d), d.getDay() as WeekDay, special);
 }
 
 function priceLabel(item: { priceCents: number; priceFrom: boolean }): string {
@@ -134,10 +133,13 @@ export function BookingWizard({
   services,
   stylists,
   initialServiceSlug,
+  specialOpenings = {},
 }: {
   services: ServiceItem[];
   stylists: StylistItem[];
   initialServiceSlug?: string;
+  /** Días que normalmente están cerrados pero el salón abre de forma puntual. */
+  specialOpenings?: SpecialOpenings;
 }) {
   const primaryServices = useMemo(
     () => services.filter((s) => !s.isExtra),
@@ -809,7 +811,7 @@ export function BookingWizard({
               {calendarDays.map((d, i) => {
                 if (!d) return <span key={`empty-${i}`} />;
                 const key = dateKey(d);
-                const selectable = isSelectableDay(d, today, maxDate);
+                const selectable = isSelectableDay(d, today, maxDate, specialOpenings);
                 const isSelected = selectedDate === key;
                 return (
                   <button

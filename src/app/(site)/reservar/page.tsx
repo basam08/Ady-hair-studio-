@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { salon, isBookingPaused, bookingReopensAt } from "@/config/salon";
 import { formatDateInZone, formatTimeInZone } from "@/lib/time";
 import { BookingWizard } from "@/components/booking/BookingWizard";
+import { loadSpecialOpenings } from "@/lib/openings";
 
 export const metadata: Metadata = {
   title: "Reservar cita",
@@ -96,6 +97,7 @@ export default async function ReservarPage({
           services={services}
           stylists={stylists}
           initialServiceSlug={servicio}
+          specialOpenings={await loadSpecialOpenings()}
         />
       )}
     </div>

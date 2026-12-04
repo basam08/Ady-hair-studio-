@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { salon } from "@/config/salon";
 import { ManageBooking } from "@/components/booking/ManageBooking";
+import { loadSpecialOpenings } from "@/lib/openings";
 
 export const metadata: Metadata = {
   title: "Gestionar mi cita",
@@ -49,6 +50,7 @@ export default async function ReservaPage({
         startsAt={booking.startsAt.toISOString()}
         status={booking.status}
         clientName={booking.client.name}
+        specialOpenings={await loadSpecialOpenings()}
       />
     </div>
   );

@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
+import { specialOpeningKeys } from "@/lib/openings";
 import { withOwner, jsonError } from "@/lib/api";
 import { productOrderActionSchema } from "@/lib/validation";
 import {
@@ -37,7 +38,7 @@ export const PATCH = withOwner(
     }
 
     const now = new Date();
-    const stage = orderStage(order, now, new Set(blackoutDateKeys(blackouts)));
+    const stage = orderStage(order, now, new Set(blackoutDateKeys(blackouts, await specialOpeningKeys())));
     if (!allowedActions(order, stage).includes(parsed.data.action)) {
       return jsonError(
         "INVALID_STEP",

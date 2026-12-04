@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
+import { specialOpeningKeys } from "@/lib/openings";
 import { withOwner } from "@/lib/api";
 import { blackoutDateKeys } from "@/lib/product-orders";
 import { monthKey, monthStats, previousMonth, type StatsOrder } from "@/lib/product-order-stats";
@@ -36,7 +37,7 @@ export const GET = withOwner(async (req: NextRequest) => {
     prisma.blackout.findMany({ where: { allDay: true } }),
   ]);
 
-  const closedDates = blackoutDateKeys(blackouts);
+  const closedDates = blackoutDateKeys(blackouts, await specialOpeningKeys());
   const extraClosed = new Set(closedDates);
   const requested = req.nextUrl.searchParams.get("month") ?? "";
   const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(requested) ? requested : monthKey(now);

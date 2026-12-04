@@ -55,9 +55,14 @@ function nextMidnight(d: Date): Date {
   return zonedWallTimeToUtc(salon.timeZone, p.year, p.month, p.day + 1, 0, 0);
 }
 
-/** Días completos cerrados desde el panel (bloqueos de "todo el día"). */
+/**
+ * Días completos cerrados desde el panel (bloqueos de "todo el día").
+ * `openKeys` = días con apertura especial: se añaden como "+YYYY-MM-DD" y `isClosedDay`
+ * los trata como abiertos (salvo que además haya un bloqueo de todo el día, que gana).
+ */
 export function blackoutDateKeys(
   blackouts: { startsAt: Date | string; endsAt: Date | string; allDay: boolean }[],
+  openKeys: readonly string[] = [],
 ): string[] {
   const keys = new Set<string>();
   for (const b of blackouts) {
@@ -69,12 +74,15 @@ export function blackoutDateKeys(
       cursor = nextMidnight(cursor);
     }
   }
+  for (const k of openKeys) keys.add(`+${k}`);
   return [...keys];
 }
 
 /** True si ese día el salón no abre: sin horario, festivo o bloqueado entero. */
 export function isClosedDay(d: Date, extraClosed: ReadonlySet<string>): boolean {
   const p = toLocalParts(salon.timeZone, d);
+  if (extraClosed.has(p.dateKey)) return true; // bloqueo de todo el día: gana a todo
+  if (extraClosed.has(`+${p.dateKey}`)) return false; // apertura especial
   return (
     (salon.hours[p.weekday as WeekDay]?.length ?? 0) === 0 ||
     salon.closedDates.includes(p.dateKey) ||

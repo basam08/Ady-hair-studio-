@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
+import { specialOpeningKeys } from "@/lib/openings";
 import { findProduct } from "@/config/shop";
 import {
   blackoutDateKeys,
@@ -21,7 +22,7 @@ export async function PedidosResumen() {
   ]);
 
   const now = new Date();
-  const extraClosed = new Set(blackoutDateKeys(blackouts));
+  const extraClosed = new Set(blackoutDateKeys(blackouts, await specialOpeningKeys()));
   const rows = orders.map((order) => {
     const stage = orderStage(order, now, extraClosed);
     const deadline = orderDeadline(order, extraClosed);

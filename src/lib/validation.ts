@@ -74,6 +74,24 @@ export const blackoutCreateSchema = z
     path: ["endsAt"],
   });
 
+const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Hora no válida (HH:MM)");
+
+export const openingCreateSchema = z
+  .object({
+    dateKey: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, "Fecha no válida")
+      .refine((v) => {
+        const [y, m, d] = v.split("-").map(Number);
+        const f = new Date(Date.UTC(y, m - 1, d));
+        return f.getUTCFullYear() === y && f.getUTCMonth() === m - 1 && f.getUTCDate() === d;
+      }, "Esa fecha no existe"),
+    open: hhmm,
+    close: hhmm,
+    note: z.string().trim().max(120).default(""),
+  })
+  .refine((v) => v.close > v.open, { message: "La hora de cierre debe ser posterior a la de apertura", path: ["close"] });
+
 export const bookingStatusSchema = z.object({
   status: z.enum(["CONFIRMED", "CANCELLED", "COMPLETED", "NO_SHOW"]),
 });

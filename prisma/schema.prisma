@@ -153,6 +153,21 @@ model Blackout {
   @@index([startsAt])
 }
 
+/// Apertura puntual de un día que normalmente está cerrado (un domingo, un lunes, un festivo).
+/// Manda sobre el horario semanal y sobre los cierres fijos. Un día puede tener varias franjas (p. ej. con pausa para comer).
+model SpecialOpening {
+  id      String   @id @default(cuid())
+  /// Día en hora del salón: "YYYY-MM-DD".
+  dateKey String
+  /// "HH:MM"
+  open    String
+  close   String
+  note    String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([dateKey])
+}
+
 // Reserva de productos de la tienda: se paga en el salón al recogerlos.
 model ProductOrder {
   id         String             @id @default(cuid())

@@ -1,5 +1,6 @@
 import { salon, type WeekDay } from "@/config/salon";
 import { prisma } from "@/lib/db";
+import { specialBlocksForDate } from "@/lib/openings";
 import {
   formatHhMm,
   parseHhMm,
@@ -35,7 +36,9 @@ function overlaps(a: Interval, b: Interval): boolean {
  *
  * Reglas aplicadas:
  *  - Respeta los bloques de horario del día (incluidas pausas).
- *  - Excluye festivos y días cerrados (salon.closedDates).
+ *  - Excluye festivos y días cerrados (salon.closedDates), salvo que ese día
+ *    tenga una apertura especial (tabla SpecialOpening): entonces mandan sus
+ *    franjas, también en domingo o festivo.
  *  - Excluye periodos bloqueados (tabla Blackout), que afectan a todo el salón.
  *  - Un peluquero solo puede atender a un cliente a la vez: el hueco no
  *    puede solapar con otra reserva suya (más el margen de turnaroundMin).
@@ -58,11 +61,14 @@ export async function getAvailableSlots(
   const dayStartUtc = zonedWallTimeToUtc(salon.timeZone, year, month, day, 0, 0);
   if (dayStartUtc.getTime() > maxDate.getTime() + 86_400_000) return [];
 
+  // Apertura especial de ese día: manda sobre el horario semanal y los festivos fijos.
+  const special = await specialBlocksForDate(dateKey);
+
   // Día cerrado por festivo / vacaciones.
-  if (salon.closedDates.includes(dateKey)) return [];
+  if (special.length === 0 && salon.closedDates.includes(dateKey)) return [];
 
   const weekday = toLocalParts(salon.timeZone, dayStartUtc).weekday as WeekDay;
-  const blocks = salon.hours[weekday] ?? [];
+  const blocks = special.length > 0 ? special : (salon.hours[weekday] ?? []);
   if (blocks.length === 0) return [];
 
   const earliest = now.getTime() + salon.minLeadHours * 3_600_000;
