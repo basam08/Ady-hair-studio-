@@ -24,10 +24,25 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ toke
   const { token } = await params;
   const invite = await findInvite(token);
   if (!invite) return NextResponse.json(NOT_VALID, { status: 404 });
-  return NextResponse.json({ name: invite.name, email: invite.email });
+  const account = await findAccount(invite.email);
+  if (account === "blocked") return NextResponse.json(NOT_VALID, { status: 404 });
+  // hasAccount: ya tiene cuenta, así que el enlace sirve para entrar sin elegir contraseña.
+  return NextResponse.json({ name: invite.name, email: invite.email, hasAccount: account !== null });
 }
 
-const bodySchema = z.object({ password: z.string().min(1).max(200) });
+/**
+ * La cuenta a la que va el enlace. null = todavía no tiene (invitación nueva).
+ * "blocked" = es del dueño o está de baja: el enlace no sirve.
+ */
+async function findAccount(email: string) {
+  const existing = await prisma.admin.findUnique({ where: { email } });
+  if (!existing) return null;
+  if (existing.role !== "STYLIST" || !existing.active) return "blocked" as const;
+  return existing;
+}
+
+// Para quien ya tiene cuenta la contraseña es opcional: sin ella entra con la de siempre.
+const bodySchema = z.object({ password: z.string().max(200).optional() });
 
 /** Acepta la invitación: el peluquero elige su contraseña y entra. */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ token: string }> }) {
@@ -47,27 +62,34 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
   const invite = await findInvite(token);
   if (!invite) return NextResponse.json(NOT_VALID, { status: 404 });
 
-  const problem = passwordProblem(parsed.data.password, invite.email);
-  if (problem) return NextResponse.json({ error: { code: "WEAK_PASSWORD", message: problem } }, { status: 422 });
+  const account = await findAccount(invite.email);
+  if (account === "blocked") return NextResponse.json(NOT_VALID, { status: 404 });
 
-  // Se marca como usada ANTES de crear la cuenta y solo si seguía libre: dos clics a la vez no la gastan dos veces.
+  const password = parsed.data.password ?? "";
+  // Cuenta nueva: la contraseña es obligatoria. Cuenta que ya existe: solo si quiere cambiarla.
+  if (!account && !password) {
+    return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "Escribe una contraseña" } }, { status: 422 });
+  }
+  if (password) {
+    const problem = passwordProblem(password, invite.email);
+    if (problem) return NextResponse.json({ error: { code: "WEAK_PASSWORD", message: problem } }, { status: 422 });
+  }
+
+  // Se marca como usada ANTES de tocar la cuenta y solo si seguía libre: dos clics a la vez no la gastan dos veces.
   const used = await prisma.adminInvite.updateMany({ where: { id: invite.id, usedAt: null }, data: { usedAt: new Date() } });
   if (used.count === 0) return NextResponse.json(NOT_VALID, { status: 404 });
 
-  const passwordHash = await bcrypt.hash(parsed.data.password, 12);
-  const existing = await prisma.admin.findUnique({ where: { email: invite.email } });
-  if (existing && existing.role !== "STYLIST") return NextResponse.json(NOT_VALID, { status: 404 });
-
-  // Si la cuenta ya existía (invitación para restablecer la contraseña o reactivar), se actualiza.
-  const admin = existing
-    ? await prisma.admin.update({
-        where: { id: existing.id },
-        data: { passwordHash, name: invite.name, stylistSlug: invite.stylistSlug, active: true },
-      })
+  const passwordHash = password ? await bcrypt.hash(password, 12) : null;
+  const admin = account
+    ? passwordHash
+      ? await prisma.admin.update({ where: { id: account.id }, data: { passwordHash } })
+      : account
     : await prisma.admin.create({
-        data: { email: invite.email, name: invite.name, passwordHash, role: "STYLIST", stylistSlug: invite.stylistSlug, active: true },
+        data: { email: invite.email, name: invite.name, passwordHash: passwordHash!, role: "STYLIST", stylistSlug: invite.stylistSlug, active: true },
       });
 
-  await createSession({ sub: admin.id, email: admin.email, name: admin.name, role: "STYLIST", stylistSlug: invite.stylistSlug });
+  if (!admin.stylistSlug) return NextResponse.json(NOT_VALID, { status: 404 });
+
+  await createSession({ sub: admin.id, email: admin.email, name: admin.name, role: "STYLIST", stylistSlug: admin.stylistSlug });
   return NextResponse.json({ ok: true });
 }

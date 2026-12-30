@@ -54,12 +54,13 @@ export const POST = withOwner(async (req: NextRequest) => {
   if (existing && existing.role !== "STYLIST") {
     return jsonError("EMAIL_IN_USE", "Ese correo es del dueño del salón", 409);
   }
-  if (existing && existing.stylistSlug !== stylistSlug) {
-    return jsonError("EMAIL_IN_USE", "Esa cuenta ya existe y es de otro peluquero", 409);
+  // Quien ya tiene cuenta no necesita invitación: se le envía un enlace para entrar desde su fila.
+  if (existing) {
+    return jsonError("HAS_ACCOUNT", "Esa persona ya tiene cuenta: usa «Enviar enlace para entrar» en la lista de cuentas", 409);
   }
   // Un peluquero, una cuenta: si ya hay otra cuenta activa para él, hay que dar de baja esa antes.
   const other = await prisma.admin.findFirst({
-    where: { role: "STYLIST", stylistSlug, active: true, ...(existing ? { id: { not: existing.id } } : {}) },
+    where: { role: "STYLIST", stylistSlug, active: true },
   });
   if (other) return jsonError("STYLIST_HAS_ACCOUNT", "Ese peluquero ya tiene una cuenta activa", 409);
 

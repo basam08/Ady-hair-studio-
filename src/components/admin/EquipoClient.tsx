@@ -24,7 +24,9 @@ interface Stylist {
 }
 
 const fechaCorta = (iso: string) =>
-  new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "long" }).format(new Date(iso));
+  new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+
+const whatsappLink = (text: string) => `https://wa.me/?text=${encodeURIComponent(text)}`;
 
 export function EquipoClient({
   initialMembers,
@@ -36,13 +38,20 @@ export function EquipoClient({
   stylists: Stylist[];
 }) {
   const router = useRouter();
+  // Solo se invita a quien aún no tiene cuenta. Quien ya la tiene recibe un enlace para entrar desde su fila.
+  const withAccount = new Set(initialMembers.filter((m) => m.role === "STYLIST").map((m) => m.stylistSlug));
+  const invitable = stylists.filter((s) => !withAccount.has(s.slug));
+  const memberEmails = new Set(initialMembers.map((m) => m.email));
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [stylistSlug, setStylistSlug] = useState(stylists[0]?.slug ?? "");
+  const [stylistSlug, setStylistSlug] = useState(invitable[0]?.slug ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<{ link: string; name: string; expiresAt: string } | null>(null);
   const [copied, setCopied] = useState(false);
+  const [access, setAccess] = useState<{ memberId: string; link: string; expiresAt: string } | null>(null);
+  const [accessBusy, setAccessBusy] = useState<string | null>(null);
+  const [accessError, setAccessError] = useState<{ memberId: string; message: string } | null>(null);
 
   const stylistName = (slug: string | null) => stylists.find((s) => s.slug === slug)?.name ?? slug ?? "—";
 
@@ -84,12 +93,23 @@ export function EquipoClient({
     if (res.ok) router.refresh();
   }
 
-  function reinvite(m: Member) {
-    setName(m.name);
-    setEmail(m.email);
-    if (m.stylistSlug) setStylistSlug(m.stylistSlug);
-    setCreated(null);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+  async function sendAccess(m: Member) {
+    if (access?.memberId === m.id && !window.confirm(`¿Crear otro enlace para ${m.name}? El que tiene ahora dejará de servir.`)) return;
+    setAccessBusy(m.id);
+    setAccessError(null);
+    setAccess(null);
+    setCopied(false);
+    try {
+      const res = await fetch(`/api/admin/team/${m.id}`, { method: "POST" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) return setAccessError({ memberId: m.id, message: data?.error?.message ?? "No se pudo crear el enlace." });
+      setAccess({ memberId: m.id, link: data.link, expiresAt: data.expiresAt });
+      router.refresh();
+    } catch {
+      setAccessError({ memberId: m.id, message: "Error de conexión." });
+    } finally {
+      setAccessBusy(null);
+    }
   }
 
   async function copy(text: string) {
@@ -102,7 +122,7 @@ export function EquipoClient({
   }
 
   const whatsapp = created
-    ? `https://wa.me/?text=${encodeURIComponent(`Hola ${created.name}, este es tu enlace para crear tu acceso a la agenda de ADY Hair Studio. Es personal y de un solo uso: ${created.link}`)}`
+    ? whatsappLink(`Hola ${created.name}, este es tu enlace para crear tu acceso a la agenda de ADY Hair Studio. Es personal y de un solo uso: ${created.link}`)
     : "";
 
   return (
@@ -115,6 +135,12 @@ export function EquipoClient({
 
       <section className="mt-8">
         <h2 className="u-eyebrow">Invitar a un peluquero</h2>
+        {invitable.length === 0 && (
+          <p className="mt-3 max-w-xl text-sm text-cocoa">
+            Todos los peluqueros tienen ya su cuenta. Si alguien cambia de móvil o no puede entrar, usa «Enviar enlace para entrar» en la lista de abajo.
+          </p>
+        )}
+        {invitable.length > 0 && (
         <form onSubmit={invite} className="mt-3 grid max-w-xl gap-3 sm:grid-cols-2">
           <label className="block">
             <span className="field-label">Nombre</span>
@@ -127,7 +153,7 @@ export function EquipoClient({
           <label className="block sm:col-span-2">
             <span className="field-label">Peluquero del calendario</span>
             <select className="field" value={stylistSlug} onChange={(e) => setStylistSlug(e.target.value)}>
-              {stylists.map((s) => (
+              {invitable.map((s) => (
                 <option key={s.slug} value={s.slug}>
                   {s.name}
                 </option>
@@ -140,6 +166,7 @@ export function EquipoClient({
             </button>
           </div>
         </form>
+        )}
         {error && (
           <p role="alert" className="mt-3 max-w-xl border border-persimmon bg-persimmon/10 px-4 py-3 text-sm text-persimmon-dark">
             {error}
@@ -181,31 +208,70 @@ export function EquipoClient({
               </div>
               {m.role === "STYLIST" && (
                 <div className="flex gap-4">
-                  <button type="button" className="u-mono text-xs uppercase tracking-widest link-underline" onClick={() => reinvite(m)}>
-                    Nueva invitación
-                  </button>
+                  {m.active && (
+                    <button
+                      type="button"
+                      className="u-mono text-xs uppercase tracking-widest link-underline"
+                      disabled={accessBusy === m.id}
+                      onClick={() => sendAccess(m)}
+                    >
+                      {accessBusy === m.id ? "Creando…" : "Enviar enlace para entrar"}
+                    </button>
+                  )}
                   <button type="button" className="u-mono text-xs uppercase tracking-widest link-underline text-persimmon" onClick={() => setActive(m, !m.active)}>
                     {m.active ? "Dar de baja" : "Reactivar"}
                   </button>
+                </div>
+              )}
+              {accessError?.memberId === m.id && (
+                <p role="alert" className="w-full border border-persimmon bg-persimmon/10 px-4 py-3 text-sm text-persimmon-dark">
+                  {accessError.message}
+                </p>
+              )}
+              {access?.memberId === m.id && (
+                <div className="w-full border border-ink bg-cream p-4">
+                  <p className="text-sm font-semibold">Enlace para que {m.name} entre</p>
+                  <p className="mt-1 text-xs text-cocoa">
+                    Solo se muestra ahora. Sirve una vez y caduca el {fechaCorta(access.expiresAt)}. Al abrirlo entra directo a su agenda,
+                    con su contraseña de siempre (puede poner otra si quiere).
+                  </p>
+                  <input readOnly value={access.link} className="field mt-3 text-xs" onFocus={(e) => e.currentTarget.select()} aria-label="Enlace para entrar" />
+                  <div className="mt-3 flex flex-wrap gap-3">
+                    <button type="button" className="btn btn-primary" onClick={() => copy(access.link)}>
+                      {copied ? "Copiado" : "Copiar enlace"}
+                    </button>
+                    <a
+                      className="btn btn-light"
+                      href={whatsappLink(`Hola ${m.name}, este es tu enlace para entrar en la agenda de ADY Hair Studio desde tu móvil. Es personal, sirve una vez y vale 24 horas: ${access.link}`)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Enviar por WhatsApp
+                    </a>
+                  </div>
                 </div>
               )}
             </li>
           ))}
         </ul>
         <p className="mt-2 max-w-2xl text-xs text-cocoa">
-          «Nueva invitación» sirve también si alguien olvida su contraseña: al aceptarla elige otra.
+          ¿Alguien cambió de móvil, se le cerró la sesión u olvidó la contraseña? Pulsa «Enviar enlace para entrar» y mándaselo.
+          Cada persona tiene un solo enlace válido: si creas otro, el anterior deja de servir.
         </p>
       </section>
 
       {initialInvites.length > 0 && (
         <section className="mt-10">
-          <h2 className="u-eyebrow">Invitaciones pendientes</h2>
+          <h2 className="u-eyebrow">Enlaces sin usar</h2>
           <ul className="mt-3 max-w-2xl divide-y divide-line border border-line">
             {initialInvites.map((i) => (
               <li key={i.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                 <div>
                   <p className="font-medium">
-                    {i.name} <span className="u-mono text-xs text-cocoa">· {stylistName(i.stylistSlug)}</span>
+                    {i.name}{" "}
+                    <span className="u-mono text-xs text-cocoa">
+                      · {stylistName(i.stylistSlug)} · {memberEmails.has(i.email) ? "enlace para entrar" : "invitación"}
+                    </span>
                   </p>
                   <p className="u-mono text-xs text-cocoa">
                     {i.email} · caduca el {fechaCorta(i.expiresAt)}
