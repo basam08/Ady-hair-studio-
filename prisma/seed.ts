@@ -11,10 +11,12 @@ async function main() {
   const password = process.env.ADMIN_PASSWORD ?? "AdyDemo2026!";
   const passwordHash = await bcrypt.hash(password, 12);
 
+  // Este script corre en cada despliegue. Sin ADMIN_PASSWORD no se toca la contraseña
+  // de una cuenta que ya existe: así un despliegue nunca la devuelve a la de por defecto.
   await prisma.admin.upsert({
     where: { email },
     create: { email, passwordHash, name: "Ady" },
-    update: { passwordHash },
+    update: process.env.ADMIN_PASSWORD ? { passwordHash } : {},
   });
   console.log(`✔ Admin: ${email}`);
 
