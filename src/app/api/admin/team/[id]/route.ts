@@ -28,15 +28,15 @@ export const PATCH = withOwner(
 
     await prisma.admin.update({ where: { id }, data: { active: parsed.data.active } });
     // Al dar de baja, cualquier enlace que tuviera pendiente deja de servir.
-    if (!parsed.data.active) await prisma.adminInvite.deleteMany({ where: { email: member.email, usedAt: null } });
+    if (!parsed.data.active) await prisma.adminInvite.deleteMany({ where: { email: member.email } });
     return NextResponse.json({ ok: true, active: parsed.data.active });
   },
 );
 
 /**
- * Enlace para volver a entrar (móvil nuevo, sesión borrada, contraseña olvidada).
- * Cada peluquero tiene como mucho un enlace válido: crear uno anula el anterior.
- * Vale 24 horas y una sola vez. Se devuelve una vez: no se puede volver a ver.
+ * Enlace para entrar (móvil nuevo, sesión borrada, contraseña olvidada).
+ * Se puede abrir siempre. Cada peluquero tiene un solo enlace válido: crear uno anula el anterior
+ * (y cualquier enlace o invitación antigua). Se devuelve una vez: no se puede volver a ver.
  */
 export const POST = withOwner(
   async (req: NextRequest, { params }: { params: Promise<{ id: string }> }) => {
@@ -46,7 +46,7 @@ export const POST = withOwner(
     if (member.role !== "STYLIST" || !member.stylistSlug) return jsonError("FORBIDDEN", "No se puede cambiar esta cuenta", 403);
     if (!member.active) return jsonError("INACTIVE", "Esta cuenta está de baja: reactívala primero", 409);
 
-    await prisma.adminInvite.deleteMany({ where: { email: member.email, usedAt: null } });
+    await prisma.adminInvite.deleteMany({ where: { email: member.email } });
     const { token, tokenHash } = newInviteToken();
     const expiresAt = new Date(Date.now() + ACCESS_TTL_MS);
     await prisma.adminInvite.create({

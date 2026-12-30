@@ -4,8 +4,14 @@ import { createHash, randomBytes } from "node:crypto";
 /** Un enlace de invitación vale 7 días y se usa una sola vez. */
 export const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
-/** El enlace para volver a entrar (móvil nuevo, sesión borrada) vale 24 horas y se usa una sola vez. */
-export const ACCESS_TTL_MS = 24 * 60 * 60 * 1000;
+/**
+ * El enlace para entrar (móvil nuevo, sesión borrada) se puede abrir siempre, las veces que haga falta.
+ * Deja de servir cuando el dueño crea otro para esa persona o la da de baja.
+ */
+export const ACCESS_TTL_MS = 10 * 365 * 24 * 60 * 60 * 1000;
+
+/** Los enlaces para entrar existen desde este día; los anteriores eran invitaciones de un solo uso. */
+export const ACCESS_LINKS_SINCE = new Date("2026-12-30T00:00:00Z");
 
 /** El enlace lleva 32 bytes aleatorios; en la base de datos solo se guarda su hash. */
 export function newInviteToken(): { token: string; tokenHash: string } {

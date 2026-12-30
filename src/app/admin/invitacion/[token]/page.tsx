@@ -64,7 +64,7 @@ export default function InvitacionPage({ params }: { params: Promise<{ token: st
 
       {state === "invalid" && (
         <p role="alert" className="mt-6 border border-persimmon bg-persimmon/10 px-4 py-3 text-sm text-persimmon-dark">
-          Este enlace no es válido, ya se usó o ha caducado. Pide otro a Ady.
+          Este enlace ya no es válido. Pide otro a Ady.
         </p>
       )}
 
@@ -123,7 +123,9 @@ export default function InvitacionPage({ params }: { params: Promise<{ token: st
           </button>
           <p className="mt-4 text-xs text-cocoa">
             Entrarás directamente a tu agenda y te quedarás dentro en este móvil hasta que Ady te dé de baja. Solo verás tus reservas.
-            El enlace sirve una sola vez.
+            {invite.hasAccount
+              ? " Guarda este enlace: puedes volver a abrirlo cuando lo necesites. Es personal, no lo compartas."
+              : " El enlace sirve una sola vez."}
           </p>
         </form>
       )}

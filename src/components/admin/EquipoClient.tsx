@@ -41,7 +41,9 @@ export function EquipoClient({
   // Solo se invita a quien aún no tiene cuenta. Quien ya la tiene recibe un enlace para entrar desde su fila.
   const withAccount = new Set(initialMembers.filter((m) => m.role === "STYLIST").map((m) => m.stylistSlug));
   const invitable = stylists.filter((s) => !withAccount.has(s.slug));
+  // Los enlaces para entrar se gestionan desde la fila de cada cuenta; aquí solo las invitaciones de gente sin cuenta.
   const memberEmails = new Set(initialMembers.map((m) => m.email));
+  const pendingInvites = initialInvites.filter((i) => !memberEmails.has(i.email));
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [stylistSlug, setStylistSlug] = useState(invitable[0]?.slug ?? "");
@@ -94,7 +96,7 @@ export function EquipoClient({
   }
 
   async function sendAccess(m: Member) {
-    if (access?.memberId === m.id && !window.confirm(`¿Crear otro enlace para ${m.name}? El que tiene ahora dejará de servir.`)) return;
+    if (!window.confirm(`¿Crear un enlace para ${m.name}? Si ya tenía uno, el anterior dejará de servir.`)) return;
     setAccessBusy(m.id);
     setAccessError(null);
     setAccess(null);
@@ -232,8 +234,8 @@ export function EquipoClient({
                 <div className="w-full border border-ink bg-cream p-4">
                   <p className="text-sm font-semibold">Enlace para que {m.name} entre</p>
                   <p className="mt-1 text-xs text-cocoa">
-                    Solo se muestra ahora. Sirve una vez y caduca el {fechaCorta(access.expiresAt)}. Al abrirlo entra directo a su agenda,
-                    con su contraseña de siempre (puede poner otra si quiere).
+                    Solo se muestra ahora. Puede abrirlo siempre que lo necesite y entra directo a su agenda, con su contraseña
+                    de siempre (puede poner otra si quiere). Deja de servir si creas otro o le das de baja.
                   </p>
                   <input readOnly value={access.link} className="field mt-3 text-xs" onFocus={(e) => e.currentTarget.select()} aria-label="Enlace para entrar" />
                   <div className="mt-3 flex flex-wrap gap-3">
@@ -242,7 +244,7 @@ export function EquipoClient({
                     </button>
                     <a
                       className="btn btn-light"
-                      href={whatsappLink(`Hola ${m.name}, este es tu enlace para entrar en la agenda de ADY Hair Studio desde tu móvil. Es personal, sirve una vez y vale 24 horas: ${access.link}`)}
+                      href={whatsappLink(`Hola ${m.name}, este es tu enlace para entrar en la agenda de ADY Hair Studio desde tu móvil. Es personal: guárdalo y ábrelo siempre que lo necesites: ${access.link}`)}
                       target="_blank"
                       rel="noopener noreferrer"
                     >
@@ -256,21 +258,21 @@ export function EquipoClient({
         </ul>
         <p className="mt-2 max-w-2xl text-xs text-cocoa">
           ¿Alguien cambió de móvil, se le cerró la sesión u olvidó la contraseña? Pulsa «Enviar enlace para entrar» y mándaselo.
-          Cada persona tiene un solo enlace válido: si creas otro, el anterior deja de servir.
+          El enlace se puede abrir siempre. Cada persona tiene uno solo: si creas otro, el anterior deja de servir.
         </p>
       </section>
 
-      {initialInvites.length > 0 && (
+      {pendingInvites.length > 0 && (
         <section className="mt-10">
-          <h2 className="u-eyebrow">Enlaces sin usar</h2>
+          <h2 className="u-eyebrow">Invitaciones pendientes</h2>
           <ul className="mt-3 max-w-2xl divide-y divide-line border border-line">
-            {initialInvites.map((i) => (
+            {pendingInvites.map((i) => (
               <li key={i.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                 <div>
                   <p className="font-medium">
                     {i.name}{" "}
                     <span className="u-mono text-xs text-cocoa">
-                      · {stylistName(i.stylistSlug)} · {memberEmails.has(i.email) ? "enlace para entrar" : "invitación"}
+                      · {stylistName(i.stylistSlug)}
                     </span>
                   </p>
                   <p className="u-mono text-xs text-cocoa">
